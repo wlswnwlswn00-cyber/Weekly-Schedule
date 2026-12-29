@@ -138,3 +138,215 @@
           <div id="memo-homework" class="memo-box" data-placeholder="클릭해서 숙제 내용을 입력하세요"></div>
         </div>
         <div>
+          <span class="memo-label">다음 주 후속 조치 / 메모</span>
+          <div id="memo-followup" class="memo-box" data-placeholder="클릭해서 메모를 입력하세요"></div>
+        </div>
+      </div>
+
+      <div class="save-row">
+        <button id="btn-save" class="save-btn">수정 저장</button>
+        <span id="save-status" class="save-status">칸을 클릭해 일정을 입력한 뒤 [수정 저장]을 눌러주세요.</span>
+      </div>
+    </div>
+  </section>
+
+  <div id="cell-modal" class="hidden">
+    <div class="modal-box">
+      <h4 id="modal-title" class="modal-title">일정 입력</h4>
+      <p id="modal-sub" class="modal-sub">내용을 입력하세요 (줄바꿈 가능)</p>
+      <textarea id="modal-textarea" rows="3" placeholder="예: 영어학원 15:00" class="modal-textarea"></textarea>
+      <div class="modal-actions">
+        <button id="btn-cancel" class="btn-cancel">취소</button>
+        <button id="btn-confirm" class="btn-confirm">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 아래 두 줄의 작은따옴표 안에 본인의 Supabase Project URL과 Publishable(anon) 키를 넣으세요
+    const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+
+    const KIDS = ['김희진', '김영준', '김은진', '김유진'];
+    const TIME_SLOTS = ['오전', '오후', '저녁'];
+    const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+
+    let supabaseClient = null;
+    let currentKid = '김희진';
+    let allSchedules = new Array();
+    let draftMap = {};
+    let activeEditKey = null;
+
+    function getThisSunday() {
+      const now = new Date();
+      const sunday = new Date(now);
+      sunday.setDate(now.getDate() - now.getDay());
+      sunday.setHours(0, 0, 0, 0);
+      return sunday;
+    }
+
+    function formatDate(date) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    }
+
+    async function loadSchedules() {
+      if (!supabaseClient) return;
+      const { data, error } = await supabaseClient.from('kids_schedule').select('*');
+      if (error) { console.error(error); return; }
+      allSchedules = data ? data : new Array();
+      updateHomeBadges();
+      if (!document.getElementById('detail-view').classList.contains('hidden')) renderDetailTable();
+    }
+
+    function updateHomeBadges() {
+      const thisWeekKey = formatDate(getThisSunday());
+      KIDS.forEach(kid => {
+        const count = allSchedules.filter(r => r.kid_name === kid && r.day_of_week.startsWith(thisWeekKey + '|') && TIME_SLOTS.includes(r.time_slot) && r.title.trim() !== '').length;
+        const badge = document.getElementById(`badge-${kid}`);
+        if (badge) badge.innerText = `${count}건`;
+      });
+    }
+
+    function goHome() {
+      document.getElementById('detail-view').classList.add('hidden');
+      document.getElementById('home-view').classList.remove('hidden');
+      updateHomeBadges();
+    }
+
+    function openKidSchedule(kid) {
+      currentKid = kid;
+      document.getElementById('home-view').classList.add('hidden');
+      document.getElementById('detail-view').classList.remove('hidden');
+      document.getElementById('selected-kid-badge').innerText = kid;
+      document.querySelectorAll('.kid-switch-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.kid === kid);
+      });
+      renderDetailTable();
+    }
+
+    function renderDetailTable() {
+      const sunday = getThisSunday();
+      const weekKey = formatDate(sunday);
+      const year = sunday.getFullYear();
+      const month = sunday.getMonth() + 1;
+      const weekOfMonth = Math.ceil((sunday.getDate() + new Date(year, sunday.getMonth(), 1).getDay()) / 7);
+      document.getElementById('week-title').innerText = `${year}년 ${month}월 ${weekOfMonth}주차`;
+      document.getElementById('week-start-label').innerText = weekKey;
+
+      draftMap = {};
+      allSchedules.filter(r => r.kid_name === currentKid && r.day_of_week.startsWith(weekKey + '|')).forEach(r => {
+        const parts = r.day_of_week.split('|');
+        draftMap[`${parts[1]}_${r.time_slot}`] = r.title;
+      });
+
+      document.getElementById('memo-homework').innerText = draftMap['MEMO_homework'] || '';
+      document.getElementById('memo-followup').innerText = draftMap['MEMO_followup'] || '';
+
+      const headerRow = document.getElementById('table-header-row');
+      headerRow.innerHTML = '<th>구분</th>';
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(sunday);
+        d.setDate(sunday.getDate() + i);
+        const cls = i === 0 ? 'sun' : (i === 6 ? 'sat' : '');
+        headerRow.innerHTML += `<th class="${cls}">${DAY_NAMES[i]}(${d.getDate()})</th>`;
+      }
+      redrawTableFromDraft();
+    }
+
+    function redrawTableFromDraft() {
+      const tbody = document.getElementById('schedule-table-body');
+      tbody.innerHTML = '';
+      TIME_SLOTS.forEach(slot => {
+        const tr = document.createElement('tr');
+        const labelTd = document.createElement('td');
+        labelTd.className = 'slot-label';
+        labelTd.innerText = slot;
+        tr.appendChild(labelTd);
+
+        for (let i = 0; i < 7; i++) {
+          const val = (draftMap[`${i}_${slot}`] || '').trim();
+          const td = document.createElement('td');
+          td.className = val ? 'cell-filled' : 'cell-empty';
+          td.innerText = val;
+          td.addEventListener('click', function() { openModal(`${i}_${slot}`, `${currentKid} - ${DAY_NAMES[i]}요일 ${slot}`); });
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      });
+    }
+
+    function openModal(key, titleText) {
+      activeEditKey = key;
+      document.getElementById('modal-title').innerText = titleText;
+      document.getElementById('modal-textarea').value = draftMap[activeEditKey] || '';
+      document.getElementById('cell-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('modal-textarea').focus(), 50);
+    }
+
+    function closeModal() {
+      document.getElementById('cell-modal').classList.add('hidden');
+      activeEditKey = null;
+    }
+
+    function applyModal() {
+      if (!activeEditKey) return;
+      const val = document.getElementById('modal-textarea').value.trim();
+      draftMap[activeEditKey] = val;
+      if (activeEditKey === 'MEMO_homework') document.getElementById('memo-homework').innerText = val;
+      else if (activeEditKey === 'MEMO_followup') document.getElementById('memo-followup').innerText = val;
+      else redrawTableFromDraft();
+      closeModal();
+      document.getElementById('save-status').innerText = '변경사항이 있습니다. [수정 저장] 버튼을 눌러주세요.';
+    }
+
+    async function saveAllChanges() {
+      if (!supabaseClient) { alert('Supabase URL과 KEY를 먼저 입력해 주세요.'); return; }
+      const statusEl = document.getElementById('save-status');
+      statusEl.innerText = '저장 중...';
+      const weekKey = formatDate(getThisSunday());
+
+      const { error: delError } = await supabaseClient.from('kids_schedule').delete().eq('kid_name', currentKid).like('day_of_week', `${weekKey}|%`);
+      if (delError) { alert('저장 중 오류가 발생했습니다.'); statusEl.innerText = '저장 실패'; return; }
+
+      const rowsToInsert = new Array();
+      Object.entries(draftMap).forEach(([k, val]) => {
+        if (!val || val.trim() === '') return;
+        const [dayPart, slotPart] = k.split('_');
+        rowsToInsert.push({ kid_name: currentKid, day_of_week: `${weekKey}|${dayPart}`, time_slot: slotPart, title: val.trim() });
+      });
+
+      if (rowsToInsert.length > 0) {
+        const { error: insError } = await supabaseClient.from('kids_schedule').insert(rowsToInsert);
+        if (insError) { alert('데이터 입력 중 오류가 발생했습니다.'); statusEl.innerText = '저장 실패'; return; }
+      }
+
+      await loadSchedules();
+      statusEl.innerText = '✅ 저장 완료! 아내분 화면에도 실시간 반영됩니다.';
+    }
+
+    document.getElementById('btn-logo').addEventListener('click', goHome);
+    document.getElementById('btn-back').addEventListener('click', goHome);
+    document.querySelectorAll('.kid-card, .kid-switch-btn').forEach(el => {
+      el.addEventListener('click', function() { openKidSchedule(this.dataset.kid); });
+    });
+    document.getElementById('memo-homework').addEventListener('click', function() { openModal('MEMO_homework', `${currentKid} - 이번 주 숙제`); });
+    document.getElementById('memo-followup').addEventListener('click', function() { openModal('MEMO_followup', `${currentKid} - 다음 주 후속 조치 / 메모`); });
+    document.getElementById('btn-cancel').addEventListener('click', closeModal);
+    document.getElementById('btn-confirm').addEventListener('click', applyModal);
+    document.getElementById('btn-save').addEventListener('click', saveAllChanges);
+
+    (function() {
+      const sc = document.createElement('script');
+      sc.src = 'https://' + 'cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+      sc.onload = function() {
+        if (window.supabase && SUPABASE_URL.startsWith('http')) {
+          supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+          loadSchedules();
+          supabaseClient.channel('public:kids_schedule').on('postgres_changes', { event: '*', schema: 'public', table: 'kids_schedule' }, loadSchedules).subscribe();
+        }
+      };
+      document.head.appendChild(sc);
+    })();
+  </script>
+</body>
+</html>
