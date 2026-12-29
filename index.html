@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>우리집 4남매 주간 일정</title>
-  <script src="https://jsdelivr.net"></script>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; background: #f6f4ef; color: #1e293b; min-height: 100vh; display: flex; flex-direction: column; }
@@ -48,7 +47,7 @@
     th:last-child, td:last-child { border-right: none; }
     th.sun { color: #ef4444; }
     th.sat { color: #2563eb; }
-    td { border-bottom: 1px solid #e7e5e4; border-right: 1px solid #e7e5e4; padding: 10px; font-size: 12px; height: 82px; vertical-align: middle; cursor: pointer; line-height: 1.5; word-break: keep-all; }
+    td { border-bottom: 1px solid #e7e5e4; border-right: 1px solid #e7e5e4; padding: 10px; font-size: 12px; height: 82px; vertical-align: middle; cursor: pointer; line-height: 1.5; word-break: keep-all; white-space: pre-line; }
     tr:last-child td { border-bottom: none; }
     td.slot-label { background: #fafaf9; font-weight: 700; color: #334155; cursor: default; }
     td.cell-empty:hover { background: #fafaf9; }
@@ -56,7 +55,7 @@
     .memo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
     @media (max-width: 700px) { .memo-grid { grid-template-columns: 1fr; } }
     .memo-label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 6px; }
-    .memo-box { width: 100%; min-height: 44px; border: 1px solid #e7e5e4; border-radius: 12px; padding: 10px 14px; font-size: 14px; cursor: pointer; background: #fff; color: #1e293b; }
+    .memo-box { width: 100%; min-height: 44px; border: 1px solid #e7e5e4; border-radius: 12px; padding: 10px 14px; font-size: 14px; cursor: pointer; background: #fff; color: #1e293b; white-space: pre-line; }
     .memo-box:hover { border-color: #285943; }
     .memo-box:empty:before { content: attr(data-placeholder); color: #94a3b8; }
     .save-row { display: flex; align-items: center; gap: 12px; }
@@ -76,7 +75,7 @@
 </head>
 <body>
   <header>
-    <div onclick="goHome()" class="logo-wrap">
+    <div id="btn-logo" class="logo-wrap">
       <div class="logo-box">🏠</div>
       <span class="logo-title">우리집 4남매 Room</span>
     </div>
@@ -86,19 +85,19 @@
   <main id="home-view">
     <h1 class="page-title">자녀 주간 일정</h1>
     <div class="kid-grid">
-      <div onclick="openKidSchedule('김희진')" class="kid-card">
+      <div class="kid-card" data-kid="김희진">
         <div class="card-top"><div class="avatar" style="background:#8c583a;">희</div><span id="badge-김희진" class="badge">0건</span></div>
         <div class="card-bottom"><span class="kid-name">김희진</span><span class="arrow">›</span></div>
       </div>
-      <div onclick="openKidSchedule('김영준')" class="kid-card">
+      <div class="kid-card" data-kid="김영준">
         <div class="card-top"><div class="avatar" style="background:#285943;">영</div><span id="badge-김영준" class="badge">0건</span></div>
         <div class="card-bottom"><span class="kid-name">김영준</span><span class="arrow">›</span></div>
       </div>
-      <div onclick="openKidSchedule('김은진')" class="kid-card">
+      <div class="kid-card" data-kid="김은진">
         <div class="card-top"><div class="avatar" style="background:#38598b;">은</div><span id="badge-김은진" class="badge">0건</span></div>
         <div class="card-bottom"><span class="kid-name">김은진</span><span class="arrow">›</span></div>
       </div>
-      <div onclick="openKidSchedule('김유진')" class="kid-card">
+      <div class="kid-card" data-kid="김유진">
         <div class="card-top"><div class="avatar" style="background:#6b4c7a;">유</div><span id="badge-김유진" class="badge">0건</span></div>
         <div class="card-bottom"><span class="kid-name">김유진</span><span class="arrow">›</span></div>
       </div>
@@ -106,14 +105,14 @@
   </main>
 
   <section id="detail-view" class="hidden">
-    <button onclick="goHome()" class="back-btn">← 룸 메인</button>
+    <button id="btn-back" class="back-btn">← 룸 메인</button>
     <div class="detail-header">
       <h2 class="detail-title">주간 일정표</h2>
       <div class="switch-group">
-        <button onclick="openKidSchedule('김희진')" class="kid-switch-btn" data-kid="김희진">김희진</button>
-        <button onclick="openKidSchedule('김영준')" class="kid-switch-btn" data-kid="김영준">김영준</button>
-        <button onclick="openKidSchedule('김은진')" class="kid-switch-btn" data-kid="김은진">김은진</button>
-        <button onclick="openKidSchedule('김유진')" class="kid-switch-btn" data-kid="김유진">김유진</button>
+        <button class="kid-switch-btn" data-kid="김희진">김희진</button>
+        <button class="kid-switch-btn" data-kid="김영준">김영준</button>
+        <button class="kid-switch-btn" data-kid="김은진">김은진</button>
+        <button class="kid-switch-btn" data-kid="김유진">김유진</button>
       </div>
     </div>
 
@@ -130,3 +129,12 @@
         <table>
           <thead><tr id="table-header-row"><th>구분</th></tr></thead>
           <tbody id="schedule-table-body"></tbody>
+        </table>
+      </div>
+
+      <div class="memo-grid">
+        <div>
+          <span class="memo-label">숙제</span>
+          <div id="memo-homework" class="memo-box" data-placeholder="클릭해서 숙제 내용을 입력하세요"></div>
+        </div>
+        <div>
