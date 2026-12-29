@@ -4,14 +4,26 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>우리집 4남매 주간 일정</title>
-    <script src="https://tailwindcss.com"></script>
-  <script src="https://jsdelivr.net"></script>
+  <script>
+    (function() {
+      var s1 = document.createElement('script');
+      s1.src = 'https://' + 'https://tailwindcss.com';
+      document.head.appendChild(s1);
+
+      var s2 = document.createElement('script');
+      s2.src = 'https://' + 'cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+      s2.onload = function() {
+        if (window.initScheduleApp) window.initScheduleApp();
+      };
+      document.head.appendChild(s2);
+    })();
+  </script>
   <style>
-    @import url('https://jsdelivr.net');
     body {
-      font-family: 'Pretendard', sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
       background-color: #f6f4ef;
       color: #1e293b;
+      margin: 0;
     }
     .cell-filled {
       background-color: #eef4fc;
@@ -20,9 +32,10 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- 상단 공통 헤더 -->
   <header class="bg-white border-b border-stone-200 px-6 py-3.5 flex items-center justify-between sticky top-0 z-10">
     <div onclick="goHome()" class="flex items-center gap-2.5 cursor-pointer">
-      <div class="w-8 h-8 rounded-lg bg-[#285943] text-white flex items-center justify-center font-bold text-sm shadow-xs">
+      <div class="w-8 h-8 rounded-lg bg-[#285943] text-white flex items-center justify-center font-bold text-sm">
         🏠
       </div>
       <span class="font-bold text-base text-slate-800 tracking-tight">우리집 4남매 Room</span>
@@ -30,11 +43,13 @@
     <span class="text-xs text-slate-500 font-medium">주간 일정 공유</span>
   </header>
 
+  <!-- [화면 1] 첫 화면: 자녀 선택 홈 -->
   <main id="home-view" class="max-w-5xl w-full mx-auto px-6 py-12 flex-1">
     <h1 class="text-2xl font-bold text-slate-900 mb-8">자녀 주간 일정</h1>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-      <div onclick="openKidSchedule('김희진')" class="bg-white rounded-2xl p-6 border border-stone-200/80 shadow-xs hover:shadow-md transition cursor-pointer flex flex-col justify-between h-44 group">
+      <!-- 김희진 -->
+      <div onclick="openKidSchedule('김희진')" class="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm hover:shadow-md transition cursor-pointer flex flex-col justify-between h-44 group">
         <div class="flex items-start justify-between">
           <div class="w-11 h-11 rounded-xl bg-[#8c583a] text-white flex items-center justify-center text-lg font-bold">희</div>
           <span id="badge-김희진" class="text-xs font-medium text-slate-400 bg-stone-100 px-2.5 py-1 rounded-full">0건</span>
@@ -45,7 +60,8 @@
         </div>
       </div>
 
-      <div onclick="openKidSchedule('김영준')" class="bg-white rounded-2xl p-6 border border-stone-200/80 shadow-xs hover:shadow-md transition cursor-pointer flex flex-col justify-between h-44 group">
+      <!-- 김영준 -->
+      <div onclick="openKidSchedule('김영준')" class="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm hover:shadow-md transition cursor-pointer flex flex-col justify-between h-44 group">
         <div class="flex items-start justify-between">
           <div class="w-11 h-11 rounded-xl bg-[#285943] text-white flex items-center justify-center text-lg font-bold">영</div>
           <span id="badge-김영준" class="text-xs font-medium text-slate-400 bg-stone-100 px-2.5 py-1 rounded-full">0건</span>
@@ -56,7 +72,8 @@
         </div>
       </div>
 
-      <div onclick="openKidSchedule('김은진')" class="bg-white rounded-2xl p-6 border border-stone-200/80 shadow-xs hover:shadow-md transition cursor-pointer flex flex-col justify-between h-44 group">
+      <!-- 김은진 -->
+      <div onclick="openKidSchedule('김은진')" class="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm hover:shadow-md transition cursor-pointer flex flex-col justify-between h-44 group">
         <div class="flex items-start justify-between">
           <div class="w-11 h-11 rounded-xl bg-[#38598b] text-white flex items-center justify-center text-lg font-bold">은</div>
           <span id="badge-김은진" class="text-xs font-medium text-slate-400 bg-stone-100 px-2.5 py-1 rounded-full">0건</span>
@@ -67,7 +84,8 @@
         </div>
       </div>
 
-      <div onclick="openKidSchedule('김유진')" class="bg-white rounded-2xl p-6 border border-stone-200/80 shadow-xs hover:shadow-md transition cursor-pointer flex flex-col justify-between h-44 group">
+      <!-- 김유진 -->
+      <div onclick="openKidSchedule('김유진')" class="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm hover:shadow-md transition cursor-pointer flex flex-col justify-between h-44 group">
         <div class="flex items-start justify-between">
           <div class="w-11 h-11 rounded-xl bg-[#6b4c7a] text-white flex items-center justify-center text-lg font-bold">유</div>
           <span id="badge-김유진" class="text-xs font-medium text-slate-400 bg-stone-100 px-2.5 py-1 rounded-full">0건</span>
@@ -80,6 +98,7 @@
     </div>
   </main>
 
+  <!-- [화면 2] 두 번째 화면: 주간 일정표 -->
   <section id="detail-view" class="hidden max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 flex-1">
     <button onclick="goHome()" class="inline-flex items-center gap-1.5 bg-stone-200/80 hover:bg-stone-300/70 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg mb-4 transition">
       ← 룸 메인
@@ -94,7 +113,7 @@
       </div>
     </div>
 
-    <div class="bg-white rounded-2xl p-5 sm:p-7 border border-stone-200/90 shadow-xs">
+    <div class="bg-white rounded-2xl p-5 sm:p-7 border border-stone-200 shadow-sm">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h3 id="week-title" class="text-lg font-bold text-slate-800">2026년 12월 5주차</h3>
         <div class="flex items-center gap-2">
@@ -127,7 +146,7 @@
       </div>
 
       <div class="flex items-center gap-3">
-        <button onclick="saveAllChanges()" class="bg-[#285943] hover:bg-[#1f4635] text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-xs transition">
+        <button onclick="saveAllChanges()" class="bg-[#285943] hover:bg-[#1f4635] text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-sm transition">
           수정 저장
         </button>
         <span id="save-status" class="text-xs text-slate-400">칸을 클릭해 일정을 입력한 뒤 [수정 저장]을 눌러주세요.</span>
@@ -135,6 +154,7 @@
     </div>
   </section>
 
+  <!-- 셀 입력용 모달 -->
   <div id="cell-modal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl">
       <h4 id="modal-title" class="text-base font-bold text-slate-800 mb-1">일정 입력</h4>
@@ -148,16 +168,17 @@
   </div>
 
   <script>
+    // 아래 두 줄의 작은따옴표 안에 본인의 Supabase Project URL과 Publishable(anon) 키를 넣으세요
     const SUPABASE_URL = 'https://aakoezqocuctldvwqtrv.supabase.co/rest/v1/';
     const SUPABASE_ANON_KEY = 'sb_publishable_XSJaZkFkdq6OQUvCIWWX_g_8MHI7uyE';
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const KIDS = ['김희진', '김영준', '김은진', '김유진'];
     const TIME_SLOTS = ['오전', '오후', '저녁'];
     const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
 
+    let supabaseClient = null;
     let currentKid = '김희진';
-    let allSchedules = [];
+    let allSchedules = new Array();
     let draftMap = {};
     let activeEditKey = null;
 
@@ -171,20 +192,3 @@
     }
 
     function formatDate(date) {
-      const y = date.getFullYear();
-      const m = String(date.getMonth() + 1).padStart(2, '0');
-      const d = String(date.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
-
-    async function loadSchedules() {
-      const { data, error } = await supabaseClient
-        .from('kids_schedule')
-        .select('*');
-
-      if (error) {
-        console.error('데이터 불러오기 오류:', error);
-        return;
-      }
-      allSchedules = data || [];
-      updateHomeBadges();
